@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>斬草人</title>
+<meta name="claude:search" content="第一人稱 3D 體感斬擊遊戲。黃昏稻田裡一次出現一個稻草人，照箭頭往左右上下砍，紅色地面要跳，橫掃要蹲，稻草捆飛來要閃。可用鏡頭、鍵盤或觸控。Webcam sword slashing game with scarecrows, jump, crouch and dodge.">
+<style>
+:root{color-scheme:dark;--ink:#fff6e3;--night:#2b1d33;--cut:#8be9ff;--jump:#ff5747;--duck:#ffc53d;--dodge:#b6f26a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#e98a5b;color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;font-weight:800;color:var(--ink);background:#0000;border:2px solid #fff6e380;border-radius:10px;padding:10px 18px;min-height:46px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--cut);outline-offset:3px}button:disabled{opacity:.6}
+.go{background:var(--ink);border-color:var(--ink);color:var(--night);font-size:20px}
+/* 遊戲中 */
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 0 #2b1d33cc,0 0 14px #2b1d3399;font-variant-numeric:tabular-nums}
+#hp{position:absolute;left:3vw;top:3vh;font-size:clamp(22px,5.4vh,52px);letter-spacing:.08em;line-height:1}#hp i{font-style:normal;color:#ff6f5c}#hp i.x{color:#2b1d3399;text-shadow:none}
+#pt{position:absolute;right:3vw;top:2.4vh;text-align:right;font-size:clamp(26px,7vh,70px);font-weight:900;line-height:1}#pt small{display:block;font-size:.4em;font-weight:700;margin-top:.35em}
+#cb{position:absolute;right:3vw;top:24vh;text-align:right;font-weight:900;font-size:clamp(34px,11vh,110px);line-height:.95;color:#ffe08a}#cb small{display:block;font-size:.32em;color:var(--ink)}#cb.pop{animation:pop .22s}
+#cue{position:absolute;left:0;right:0;bottom:7vh;text-align:center;font-weight:900;font-size:clamp(40px,14vh,140px);line-height:1;color:var(--k,var(--ink));-webkit-text-stroke:.13em #2b1d33;paint-order:stroke fill;text-shadow:none}
+#cue small{display:block;font-size:.27em;font-weight:700;color:var(--ink);margin-top:.4em}
+#say{position:absolute;left:0;right:0;top:15vh;text-align:center;font-weight:900;font-size:clamp(30px,9vh,92px);line-height:1.05}#say.pop{animation:pop .25s}
+#hurt{position:absolute;inset:0;background:radial-gradient(circle,#0000 35%,#d7261fcc);opacity:0}
+#bar{position:absolute;left:50%;top:3.4vh;width:30vw;transform:translateX(-50%);height:8px;border-radius:4px;background:#2b1d3380;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--ink)}
+#rage{position:absolute;right:3vw;bottom:5vh;width:26vw;height:clamp(14px,3.4vh,30px);border-radius:99px;background:#2b1d33a0;overflow:hidden}#rage i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8a2b,#ffd34d)}#rage b{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(11px,2.4vh,20px);line-height:1}#rage.on i{background:#ff4a22}
+#pz{position:absolute;left:3vw;top:13vh;pointer-events:auto;padding:4px 14px;min-height:44px;background:#2b1d3380}
+@keyframes pop{0%{transform:scale(1.35)}100%{transform:none}}
+#pad{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:0 18px 18px;pointer-events:none}#pad div{display:flex;gap:12px}#pad button{pointer-events:auto;width:74px;height:74px;border-radius:50%;background:#2b1d3399;padding:0;font-size:20px;touch-action:none}
+/* 選單 */
+.pane{position:fixed;inset:0;display:grid;align-items:center;justify-items:start;padding:4vh 5vw;overflow:auto;touch-action:auto;background:linear-gradient(90deg,#2b1d33ee 0 46%,#2b1d3300 88%)}
+.pane>div{max-width:520px;width:100%}
+h1{font-size:clamp(54px,17vh,150px);line-height:.95;margin:0 0 .16em;font-weight:900;letter-spacing:.02em}h2{font-size:clamp(28px,7vh,56px);margin:0 0 .4em;line-height:1.1;font-weight:900}
+.pane p,.pane li{font-size:clamp(15px,2.5vh,20px);line-height:1.6;margin:0 0 .8em}.pane ul{padding-left:1.2em;margin:0 0 .6em}.pane li{margin:0 0 .25em}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.note{opacity:.8;font-size:14px!important}
+.err{background:#8d2a1f;border-radius:8px;padding:10px 14px}
+dl{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 24px;margin:0 0 12px;font-size:clamp(16px,2.8vh,24px)}dt{opacity:.8}dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
+/* 鏡頭 */
+#mv{position:fixed;inset:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4vw;padding:4vh 4vw;background:#2b1d33d9}#mc{height:min(80vh,42vw);border-radius:12px;display:block;background:#1a1120}
+#ms{font-weight:900;font-size:clamp(34px,10vh,110px);line-height:1.1}#ms small{display:block;font-size:.34em;font-weight:600;line-height:1.45;margin-top:.5em;color:#ffe08a}#mq{position:absolute;right:16px;top:14px}
+#mv.mini{inset:auto auto 14px 14px;display:block;padding:0;background:none;pointer-events:none}#mv.mini #mc{height:clamp(90px,23vh,230px);opacity:.9}#over:not([hidden])~#mv.mini{inset:auto 14px 14px auto}#mv.mini #ms,#mv.mini #mq{display:none}
+@media(max-height:480px){.pane{padding:2vh 5vw}h1{font-size:60px}.pane p,.pane li{font-size:14px;line-height:1.5}.row{margin-top:8px}}
+@media(orientation:portrait){.pane{background:#2b1d33d0}#mv:not(.mini){grid-template-columns:minmax(0,1fr);align-content:center}#mc{height:auto;width:100%}#cue{bottom:22vh;font-size:11vw}#cb{font-size:12vw}#say{font-size:9vw}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="hurt"></div><div id="hp" aria-label="體力"></div><div id="bar"><i></i></div><div id="pt"></div><div id="cb"></div><div id="rage"><i></i><b>怒氣</b></div><div id="say" aria-live="polite"></div><div id="cue" aria-live="assertive"></div>
+ <button id="pz" type="button">暫停</button>
+</div>
+<div id="pad" hidden><div><button data-k="dL" type="button">左閃</button><button data-k="dR" type="button">右閃</button></div><div><button data-k="C" type="button">蹲</button><button data-k="J" type="button">跳</button></div></div>
+
+<main class="pane" id="home"><div>
+ <h1>斬草人</h1>
+ <p>太陽下山，稻草人醒了。拿起你的刀，愛怎麼砍就怎麼砍。</p>
+ <ul><li>用力揮，往哪揮就往哪砍</li><li>丟過來的西瓜、南瓜，一起砍</li><li>怒氣集滿，刀會著火</li><li>地面變紅就跳，黃線掃來就蹲，綠箭頭就閃</li></ul>
+ <div class="row"><button class="go" id="bm" type="button">用身體玩</button><button id="bk" type="button">鍵盤或觸控</button></div>
+ <p class="note" id="best"></p>
+</div></main>
+
+<section class="pane" id="setup" hidden><div>
+ <h2>先準備好</h2><p class="err" id="err" role="alert" hidden></p>
+ <ul><li><b>刀用短而軟的</b>：泡棉棒、捲起來的報紙，不要用硬棍子</li><li><b>雙手握緊</b>，不要放手丟出去。空手也能玩</li><li><b>清出空間</b>：揮一圈碰不到人、電視和燈，旁邊不要站人</li><li>離電視至少 1.5 公尺，拍到頭、肩膀和手。地板不要滑</li></ul>
+ <div class="row"><button class="go" id="bc" type="button">開啟鏡頭</button><button id="bb" type="button">返回</button></div>
+ <p class="note">影像只在這台裝置上處理，不會上傳或存檔。辨識使用 Google MediaPipe，它可能把效能與使用統計傳給 Google，按下按鈕表示你同意。第一次要下載約 20 MB。</p>
+</div></section>
+
+<section class="pane" id="pause" hidden><div><h2 id="pzt">暫停</h2><p id="pzs"></p><div class="row"><button class="go" id="br" type="button">繼續</button><button id="bh" type="button">回首頁</button></div></div></section>
+<section class="pane" id="over" hidden><div><h2 id="ot"></h2><dl id="od"></dl><p id="os"></p><div class="row"><button class="go" id="ba" type="button">再玩一次</button><button id="bh2" type="button">回首頁</button><button id="bl" type="button">複製紀錄</button></div></div></section>
+<div id="mv" hidden><canvas id="mc" width="640" height="480"></canvas><div id="ms" aria-live="polite"></div><button id="mq" type="button">結束體感</button></div>
+<script src="motion.js?v=1"></script><script src="stick.js?v=2"></script>
+<script type="module" src="game.js?v=2"></script>
+</body>
+</html>
