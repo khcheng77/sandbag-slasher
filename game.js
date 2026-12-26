@@ -24,7 +24,7 @@ export const TUNE={
 const $=i=>document.getElementById(i),V=world($('c')),{R,S,cam}=V,B=bits(S),Q=cues(S),W=slashes(cam);
 const LAB={J:'跳！',C:'蹲下！',dL:'往左閃',dR:'往右閃'},COL=k=>k==='J'?'var(--jump)':k==='C'?'var(--duck)':'var(--dodge)',ATK=['J','C','dL','dR'];
 const pick=a=>a[Math.random()*a.length|0],rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v;
-let mode='home',back='play',gt=0,stop=0,E=null,C=null,fr=[],gapT=0,G=null,fx=[],shake=0,jumpT=9,dodgeT=9,dodgeD=0,cx=0,crouchK=0,useMotion=false,sayT=0,MO=null;
+let mode='home',back='play',gt=0,stop=0,E=null,C=null,fr=[],gapT=0,G=null,fx=[],shake=0,jumpT=9,dodgeT=9,dodgeD=0,cx=0,crouchK=0,useMotion=false,practice=false,sayT=0,MO=null;
 const inp={steer:0,crouch:false,hand:null};
 
 /* ---------- 聲音 ---------- */
@@ -39,14 +39,17 @@ function pop(e){e.classList.remove('pop');void e.offsetWidth;e.classList.add('po
 function say(s,d=.8,c=''){const e=$('say');e.textContent=s;e.style.color=c;sayT=d;pop(e)}
 function hud(){
  $('hp').innerHTML=Array.from({length:TUNE.hearts},(_,i)=>`<i class="${i<G.hp?'':'x'}">♥</i>`).join('');
- $('pt').innerHTML=`${G.score}<small>第 ${G.round+1}／${TUNE.rounds} 回合</small>`;$('cb').innerHTML=G.combo>1?`${G.combo}<small>連斬</small>`:'';
+ $('pt').innerHTML=`${G.score}<small>第 ${G.round+1}／${TUNE.rounds} 回合${practice?'　練習':''}</small>`;$('cb').innerHTML=G.combo>1?`${G.combo}<small>連斬</small>`:'';
 }
 function rageBar(){const u=G.fire>0?G.fire/TUNE.fireSec:G.rage/TUNE.rage;$('rage').firstElementChild.style.width=u*100+'%';$('rage').classList.toggle('on',G.fire>0)}
 function label(k,sub=''){const e=$('cue');if(!k){e.textContent='';return}e.style.setProperty('--k',COL(k));e.textContent=LAB[k];if(sub){const s=document.createElement('small');s.textContent=sub;e.append(s)}}
 function panes(id){for(const i of['home','setup','pause','over'])$(i).hidden=i!==id;$('hud').hidden=mode==='home';$('pad').hidden=useMotion||!['play','count','rest'].includes(mode)||!matchMedia('(pointer:coarse)').matches}
-const KEY=()=>'cao.best.v2.'+(useMotion?'motion':'keys'); // 體感和鍵盤的紀錄分開
+const KIND=()=>(practice?'practice.':'')+(useMotion?'motion':'keys'),KEY=()=>'cao.best.v2.'+KIND(); // 體感和鍵盤、一般和練習的紀錄都分開
 const best=k=>{try{return+localStorage.getItem('cao.best.v2.'+k)||0}catch(e){return 0}};
-function showBest(){const a=best('motion'),b=best('keys');$('best').textContent=[a?'體感最佳 '+a:'',b?'鍵盤觸控最佳 '+b:''].filter(Boolean).join('　')}
+function showBest(){const k=practice?'practice.':'',a=best(k+'motion'),b=best(k+'keys');$('best').textContent=[(a||b)&&practice?'練習紀錄':'',a?'體感最佳 '+a:'',b?'鍵盤觸控最佳 '+b:''].filter(Boolean).join('　')}
+
+// 練習模式：稻草人不出招、不丟東西。血量、傷害、計分、怒氣都和一般模式共用
+function setPractice(b){practice=b;$('m0').setAttribute('aria-pressed',!b);$('m1').setAttribute('aria-pressed',b);$('mt').textContent=b?'稻草人不會攻擊，放心砍':'稻草人會出招、丟水果';try{localStorage.setItem('cao.practice',b?1:0)}catch(e){}showBest()}
 
 /* ---------- 流程 ---------- */
 let cn=0;
@@ -60,9 +63,9 @@ function pause(why){if(mode==='home'||mode==='pause'||mode==='over')return;clear
 function resume(){if(mode!=='pause')return;const b=back;if(C){C.t=0;C.ok=null;C.done=0}for(const f of fr)f.t=Math.min(f.t,0);count(()=>{mode=b;panes('')})} // 進行中的攻擊重新來
 function goHome(){clearTimeout(cn);clear();mode='home';useMotion=false;panes('home');showBest();$('say').textContent=''}
 function over(win){
- mode='over';label();W.fire(false);$('say').textContent='';let rec=false;try{if(G.score>best(useMotion?'motion':'keys')){localStorage.setItem(KEY(),G.score);rec=true}}catch(e){}
- $('ot').textContent=win?'稻田恢復平靜':'被稻草人打倒了';
- $('od').replaceChildren(...[['分數',G.score+(rec?'　新紀錄':'')],['最高連斬',G.max],['砍倒',G.kills+' 個稻草人'],['切開',G.fruit+' 顆'],['火焰刀',G.fires+' 次']].flatMap(([a,b])=>['dt','dd'].map((t,i)=>{const e=document.createElement(t);e.textContent=i?b:a;return e})));
+ mode='over';label();W.fire(false);$('say').textContent='';let rec=false;try{if(G.score>best(KIND())){localStorage.setItem(KEY(),G.score);rec=true}}catch(e){}
+ $('ot').textContent=win?(practice?'練習完成':'稻田恢復平靜'):'被稻草人打倒了';
+ $('od').replaceChildren(...[['分數',G.score+(rec?'　新紀錄':'')],['最高連斬',G.max],['砍倒',G.kills+' 個稻草人'],...(practice?[]:[['切開',G.fruit+' 顆']]),['火焰刀',G.fires+' 次']].flatMap(([a,b])=>['dt','dd'].map((t,i)=>{const e=document.createElement(t);e.textContent=i?b:a;return e})));
  $('os').textContent=useMotion?'舉刀停住，再玩一次':'按空白鍵再玩一次';panes('over');win?SFX.kill():SFX.hurt();
 }
 
@@ -73,6 +76,7 @@ function spawn(){
  if(boss){G.bossed=true;hp=TUNE.boss[r]}
  else if(!r&&n<9)[hp,toss,atk]=[[1,0,''],[1,0,''],[2,0,''],[1,2,''],[2,0,''],[1,0,'J'],[2,3,''],[1,0,'C'],[1,0,pick(['dL','dR'])]][n];
  else{const x=Math.random();if(x<.38)toss=2+r+(Math.random()*2|0);else if(x<.38+.17+r*.05)atk=pick(ATK)}
+ if(practice){toss=0;atk=''}
  const g=scarecrow(boss?3+r:n,boss);g.position.set(0,-2.6,EZ);S.add(g);
  E={g,hp,max:hp,boss,toss,atk,t:0,tt:.1,hurt:0,ha:0,open:0,phase:0,top:boss?1.65:1.3};SFX.spawn();if(boss)say('大稻草人！',1.2,'#ffc27a');
 }
@@ -94,7 +98,7 @@ function cutEnemy(ang){
   G.kills++;G.score+=E.boss?1500:200;hud();if(E.boss)stop=.22;split(S,E.g,ang,1.25,fx,{r:.33,pw:big?1.6:1.1});B.burst({x:0,y,z:EZ+.3},60,d,1.3);S.remove(E.g);const b=E.boss;E=null;gapT=b?1.1:.28;SFX.kill();if(b)say('砍倒了！',1,'#fff27a');return;
  }
  SFX.hit(big);E.hurt=.3;E.ha=-d[0];gash(E.g,ang,1.2+rnd(-.22,.22),rnd(-.08,.08));
- if(E.boss){const ph=Math.floor((1-E.hp/E.max)*4);if(ph>E.phase){E.phase=ph;if(ph%2)E.toss=3+G.round;else E.atk=pick(ATK);E.tt=.5}}
+ if(E.boss&&!practice){const ph=Math.floor((1-E.hp/E.max)*4);if(ph>E.phase){E.phase=ph;if(ph%2)E.toss=3+G.round;else E.atk=pick(ATK);E.tt=.5}}
 }
 
 /* ---------- 玩家動作：鏡頭、鍵盤、觸控都走這裡 ---------- */
@@ -114,7 +118,7 @@ const act={
  dodge(d){dodgeT=0;dodgeD=d==='L'?-1:1;if(mode==='play'&&C&&C.k==='d'+d&&C.t-C.imp>=-TUNE.before.d)C.ok=C.ok??C.t},
  crouch(b){inp.crouch=b}
 };
-const GM=window.__GAME={act,inp,start,pause,resume,goHome,audio,tick:()=>SFX.tick(),go:()=>SFX.go(),mode:()=>mode,setMotion(b){useMotion=b;V.size(b?1.25:2)},get C(){return C},get E(){return E},get fr(){return fr},get G(){return G},busy:()=>!E||busy(),TUNE};
+const GM=window.__GAME={act,inp,start,pause,resume,goHome,audio,tick:()=>SFX.tick(),go:()=>SFX.go(),mode:()=>mode,setMotion(b){useMotion=b;V.size(b?1.25:2)},get C(){return C},get E(){return E},get fr(){return fr},get G(){return G},busy:()=>!E||busy(),setPractice,get practice(){return practice},TUNE};
 
 /* ---------- 每一格 ---------- */
 function rule(dt){
@@ -129,6 +133,7 @@ function rule(dt){
  if((E.tt-=dt)>0)return;
  if(E.toss>0){E.toss--;E.tt=TUNE.toss[r];toss();return}
  if(E.atk&&!fr.length){const k=E.atk;C={k,t:0,imp:TUNE.warn[r],ok:null,done:0};label(k,r?'':{J:'地面變紅就跳',C:'黃線掃過來就蹲'}[k]||'往箭頭那邊踏一步');SFX.warn(k);return}
+ if(practice)return;
  if(!busy()&&!E.boss&&(E.open+=dt)>4){E.open=0;E.toss=1} // 太久沒砍，它會丟東西提醒你
  else if(!busy()&&E.boss&&(E.open+=dt)>5){E.open=0;E.toss=2}
 }
@@ -187,14 +192,15 @@ addEventListener('pointermove',e=>{const s=sw[e.pointerId];if(!s)return;const x=
  if(l>Math.min(innerWidth,innerHeight)*.14){const a=Math.atan2(y,x);if(s.a===null||Math.cos(a-s.a)<0){const q=Math.tan(cam.fov*Math.PI/360);act.slash(a,null,{x:((s.x+e.clientX)/innerWidth-1)*q*cam.aspect,y:(1-(s.y+e.clientY)/innerHeight)*q});s.a=a}s.x=e.clientX;s.y=e.clientY;s.t=n}});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{delete sw[e.pointerId]});
 for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();k==='C'?crouchKey(true):k==='J'?act.jump():act.dodge(k[1])};if(k==='C')b.onpointerup=b.onpointercancel=b.onpointerleave=()=>crouchKey(false)}
+$('m0').onclick=()=>setPractice(false);$('m1').onclick=()=>setPractice(true);
 $('bk').onclick=()=>{audio();GM.setMotion(false);start()};
 $('bm').onclick=()=>{$('err').hidden=true;panes('setup')};$('bb').onclick=()=>panes('home');
 $('bc').onclick=()=>{audio();MO.open()};
 $('br').onclick=()=>useMotion?MO.resume():resume();$('ba').onclick=()=>useMotion?MO.again():start();
 for(const i of['bh','bh2','mq'])$(i).onclick=()=>{MO.close();goHome()};$('pz').onclick=()=>pause();
-$('bl').onclick=async()=>{const t=['斬草人紀錄（'+(useMotion?'體感':'鍵盤觸控')+'）',`分數 ${G.score}，到第 ${G.round+1} 回合，剩 ${G.hp} 格體力`,`揮 ${G.swings} 刀，砍中稻草人 ${G.hit}、水果 ${G.fruit}，最高連斬 ${G.max}，火焰刀 ${G.fires} 次`,`被打 ${G.hurt} 次，躲過 ${G.evOk}/${G.evN}：${G.log.join(' ')}`,`畫面 ${Math.round(GM.fps||0)} FPS，解析度 ${R.getPixelRatio().toFixed(2)}`,useMotion?MO.info():'',navigator.userAgent].filter(Boolean).join('\n');try{await navigator.clipboard.writeText(t);$('bl').textContent='已複製'}catch(e){$('bl').textContent='無法複製'}setTimeout(()=>$('bl').textContent='複製紀錄',2000)};
+$('bl').onclick=async()=>{const t=['斬草人紀錄（'+(useMotion?'體感':'鍵盤觸控')+(practice?'、練習':'')+'）',`分數 ${G.score}，到第 ${G.round+1} 回合，剩 ${G.hp} 格體力`,`揮 ${G.swings} 刀，砍中稻草人 ${G.hit}、水果 ${G.fruit}，最高連斬 ${G.max}，火焰刀 ${G.fires} 次`,`被打 ${G.hurt} 次，躲過 ${G.evOk}/${G.evN}：${G.log.join(' ')}`,`畫面 ${Math.round(GM.fps||0)} FPS，解析度 ${R.getPixelRatio().toFixed(2)}`,useMotion?MO.info():'',navigator.userAgent].filter(Boolean).join('\n');try{await navigator.clipboard.writeText(t);$('bl').textContent='已複製'}catch(e){$('bl').textContent='無法複製'}setTimeout(()=>$('bl').textContent='複製紀錄',2000)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 MO=motion(GM,panes);
 // 首頁擺一個稻草人
 let hs=scarecrow(0);hs.position.set(1.15,0,EZ+.2);hs.rotation.y=-.25;S.add(hs);const hv=()=>{hs.visible=mode==='home';requestAnimationFrame(hv)};hv();
-V.size(2);showBest();requestAnimationFrame(loop);
+V.size(2);let pm=false;try{pm=localStorage.getItem('cao.practice')==='1'}catch(e){}setPractice(pm);requestAnimationFrame(loop);

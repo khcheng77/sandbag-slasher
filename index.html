@@ -34,6 +34,7 @@ button:focus-visible{outline:3px solid var(--cut);outline-offset:3px}button:disa
 h1{font-size:clamp(54px,17vh,150px);line-height:.95;margin:0 0 .16em;font-weight:900;letter-spacing:.02em}h2{font-size:clamp(28px,7vh,56px);margin:0 0 .4em;line-height:1.1;font-weight:900}
 .pane p,.pane li{font-size:clamp(15px,2.5vh,20px);line-height:1.6;margin:0 0 .8em}.pane ul{padding-left:1.2em;margin:0 0 .6em}.pane li{margin:0 0 .25em}
 .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.note{opacity:.8;font-size:14px!important}
+.seg{display:flex;align-items:center;flex-wrap:wrap;margin-top:4px}.seg button{border-radius:10px 0 0 10px;min-width:84px}.seg button+button{border-radius:0 10px 10px 0;border-left:0}.seg button[aria-pressed=true]{background:#ffc53d;border-color:#ffc53d;color:var(--night)}.seg span{margin-left:14px;font-size:15px}
 .err{background:#8d2a1f;border-radius:8px;padding:10px 14px}
 dl{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 24px;margin:0 0 12px;font-size:clamp(16px,2.8vh,24px)}dt{opacity:.8}dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
 /* 鏡頭 */
@@ -57,6 +58,7 @@ dl{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 24
  <h1>斬草人</h1>
  <p>太陽下山，稻草人醒了。拿起你的刀，愛怎麼砍就怎麼砍。</p>
  <ul><li>用力揮，往哪揮就往哪砍</li><li>丟過來的西瓜、南瓜，一起砍</li><li>怒氣集滿，刀會著火</li><li>地面變紅就跳，黃線掃來就蹲，綠箭頭就閃</li></ul>
+ <div class="seg" role="group" aria-label="模式"><button type="button" id="m0">一般</button><button type="button" id="m1">練習</button><span id="mt"></span></div>
  <div class="row"><button class="go" id="bm" type="button">用身體玩</button><button id="bk" type="button">鍵盤或觸控</button></div>
  <p class="err" id="bad" role="alert" hidden></p>
  <p class="note" id="best"></p>
@@ -77,6 +79,6 @@ dl{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 24
 addEventListener('error',e=>{if(window.__GAME)return;const b=document.getElementById('bad');b.hidden=false;b.textContent=/WebGL/i.test(e.message||'')?'這個瀏覽器的 3D 功能沒有開啟，遊戲跑不起來。請更新 Chrome，或換一台裝置。':'遊戲載入失敗，請確認網路後重新整理。';for(const i of['bm','bk'])document.getElementById(i).disabled=true},true);
 </script>
 <script src="motion.js?v=1"></script><script src="stick.js?v=2"></script>
-<script type="module" src="game.js?v=3"></script>
+<script type="module" src="game.js?v=4"></script>
 </body>
 </html>
