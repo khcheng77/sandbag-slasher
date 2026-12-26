@@ -58,6 +58,7 @@ dl{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 24
  <p>太陽下山，稻草人醒了。拿起你的刀，愛怎麼砍就怎麼砍。</p>
  <ul><li>用力揮，往哪揮就往哪砍</li><li>丟過來的西瓜、南瓜，一起砍</li><li>怒氣集滿，刀會著火</li><li>地面變紅就跳，黃線掃來就蹲，綠箭頭就閃</li></ul>
  <div class="row"><button class="go" id="bm" type="button">用身體玩</button><button id="bk" type="button">鍵盤或觸控</button></div>
+ <p class="err" id="bad" role="alert" hidden></p>
  <p class="note" id="best"></p>
 </div></main>
 
@@ -71,7 +72,11 @@ dl{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 24
 <section class="pane" id="pause" hidden><div><h2 id="pzt">暫停</h2><p id="pzs"></p><div class="row"><button class="go" id="br" type="button">繼續</button><button id="bh" type="button">回首頁</button></div></div></section>
 <section class="pane" id="over" hidden><div><h2 id="ot"></h2><dl id="od"></dl><p id="os"></p><div class="row"><button class="go" id="ba" type="button">再玩一次</button><button id="bh2" type="button">回首頁</button><button id="bl" type="button">複製紀錄</button></div></div></section>
 <div id="mv" hidden><canvas id="mc" width="640" height="480"></canvas><div id="ms" aria-live="polite"></div><button id="mq" type="button">結束體感</button></div>
+<script>
+// 程式開不起來時要說明，不要讓按鈕按了沒反應
+addEventListener('error',e=>{if(window.__GAME)return;const b=document.getElementById('bad');b.hidden=false;b.textContent=/WebGL/i.test(e.message||'')?'這個瀏覽器的 3D 功能沒有開啟，遊戲跑不起來。請更新 Chrome，或換一台裝置。':'遊戲載入失敗，請確認網路後重新整理。';for(const i of['bm','bk'])document.getElementById(i).disabled=true},true);
+</script>
 <script src="motion.js?v=1"></script><script src="stick.js?v=2"></script>
-<script type="module" src="game.js?v=2"></script>
+<script type="module" src="game.js?v=3"></script>
 </body>
 </html>

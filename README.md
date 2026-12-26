@@ -3,7 +3,7 @@
 第一人稱體感砍稻草人。用 https 開啟 `index.html`。揮了就砍，往哪揮就往哪砍。
 
 - `game.js`：規則、鍵盤與觸控。難度與時間都在最上方的 `TUNE`
-- `scene.js`：場景、稻草人、水果、刀、特效
+- `scene.js`：場景、稻草人、水果、斬痕、特效
 - `stick.js`：揮刀判定。兩隻前臂延伸的交會處當刀，雙手握棍或單手都可以
 - `motion-play.js`：鏡頭、構圖、校正、舉刀開始、離開暫停。辨識一律在 `motion-worker.js`
 - `motion.js`、`motion-worker.js`：取自 khcheng77/dh-skate-tw（commit 9b53de2），沒有修改

@@ -83,7 +83,7 @@ export function split(S,src,ang,y,out,{r=.3,color='#f0d27c',pw=1,mark=null}={}){
  }
 }
 /* 砍在身上的痕跡 */
-export function gash(g,ang,y,x=0){const m=new T.Group(),a=new T.Mesh(new T.PlaneGeometry(.74,.055),new T.MeshBasicMaterial({color:'#3a2030'})),b=new T.Mesh(new T.PlaneGeometry(.66,.022),new T.MeshBasicMaterial({color:'#ffe08a'}));b.position.z=.004;m.add(a,b);m.position.set(x,y,.375);m.rotation.z=ang;g.add(m)}
+export function gash(g,ang,y,x=0){const m=new T.Group(),a=new T.Mesh(new T.PlaneGeometry(.92,.075),new T.MeshBasicMaterial({color:'#3a2030'})),b=new T.Mesh(new T.PlaneGeometry(.84,.034),new T.MeshBasicMaterial({color:'#ffe08a'}));b.position.z=.004;m.add(a,b);m.position.set(x,y,.375);m.rotation.z=ang;g.add(m)}
 /* 丟過來的東西 */
 const melon=tex(256,128,(x,w,h)=>{x.fillStyle='#4f8f3d';x.fillRect(0,0,w,h);x.strokeStyle='#1f4a2c';x.lineWidth=9;for(let i=0;i<9;i++){x.beginPath();for(let y=0;y<=h;y+=8)x.lineTo(i*32+Math.sin(y*.16+i)*5,y);x.stroke()}});
 const FT=[{r:.3,map:melon,c:'#ff4d4d',j:'#ff6b5c',s:[1.15,1,1]},{r:.29,color:'#f08a24',c:'#ffc04d',j:'#ffb13d',s:[1.1,.85,1.1],stem:1},{r:.2,color:'#d8402f',c:'#ffd9b8',j:'#ff7a5c',s:[1,.95,1],stem:1},{r:.27,color:'#7a4fa0',c:'#e9d2ff',j:'#c79bff',s:[1,1.1,1],stem:1}];
@@ -116,29 +116,41 @@ export function cues(S){
  crouch(t,imp){line.visible=t<imp;line.material.opacity=.7+.3*Math.sin(t*14);const u=(t-(imp-.28))/.56;pole.visible=t>.25&&u<1.2;const a=u<0?2.1:2.1-4.2*Math.min(1.2,u);pole.position.set(0,1.62,EZ);pole.rotation.set(Math.PI/2,0,0);pole.rotation.order='YXZ';pole.rotation.y=a},
  dodge(dir,t,imp){ch.visible=true;ch.position.set(dir==='L'?-1.15:1.15,1.35,EZ+.9);ch.rotation.z=dir==='L'?Math.PI:0;ch.scale.setScalar(1+.08*Math.sin(t*14));const u=Math.max(0,(t-(imp-.75))/.75);bale.visible=u<1.04;bale.position.set(dir==='L'?.12:-.12,u?1.35+.9*Math.sin(Math.min(1,u)*Math.PI)*.5:2.75+.05*Math.sin(t*20),u?EZ+u*-EZ:EZ);bale.rotation.set(t*7,0,Math.PI/2)}};
 }
-/* 刀光 */
-export function flash(S){
- const t=tex(512,256,(x,w,h)=>{x.translate(w/2,h*1.25);for(const[r,c]of[[260,'rgba(139,233,255,.5)'],[250,'rgba(210,248,255,.85)'],[243,'#fff']]){x.fillStyle=c;x.beginPath();x.arc(0,0,r,-Math.PI*.92,-Math.PI*.08);x.arc(0,60,r-32,-Math.PI*.1,-Math.PI*.9,true);x.fill()}});
- const m=new T.Mesh(new T.PlaneGeometry(3.6,1.8),new T.MeshBasicMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,fog:false,side:T.DoubleSide}));m.renderOrder=20;m.visible=false;S.add(m);let a=9;
- return{go(ang,x,y,z,fire,big=1){a=0;m.visible=true;m.position.set(x,y,z);m.rotation.z=ang;m.userData={x:1,b:big};m.material.color.set(fire?'#ffb347':'#ffffff')},up(dt){if(!m.visible)return;a+=dt;const u=a/.24;if(u>1){m.visible=false;return}m.material.opacity=1-u*u;const s=(.75+u*.5)*m.userData.b;m.scale.set(s,s*(1-u*.5),1)}};
-}
-/* 劍：放在鏡頭座標裡，跟著手平滑移動，後面拖一條光 */
-export function sword(cam){
- const g=new T.Group(),steel=new T.MeshStandardMaterial({color:'#eaf6ff',metalness:.35,roughness:.25,emissive:'#5aa9c8',emissiveIntensity:.35});
- const s=new T.Shape();s.moveTo(-.028,0);s.lineTo(-.024,.62);s.quadraticCurveTo(-.01,.72,.026,.78);s.lineTo(.028,0);const b=new T.Mesh(new T.ExtrudeGeometry(s,{depth:.008,bevelEnabled:true,bevelSize:.006,bevelThickness:.005,bevelSegments:1}),steel);b.position.y=.05;
- const gd=new T.Mesh(new T.CylinderGeometry(.062,.062,.018,18),new T.MeshStandardMaterial({color:'#d9a441',metalness:.5,roughness:.4})),h=new T.Mesh(new T.CylinderGeometry(.02,.022,.2,10),new T.MeshLambertMaterial({color:'#8d2f33'}));gd.position.y=.05;h.position.y=-.06;g.add(b,gd,h);cam.add(g);
- const N=14,pos=new Float32Array(N*6),al=new Float32Array(N*8),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(al,4));const ix=[];for(let i=0;i<N-1;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);geo.setIndex(ix);
- const tr=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,depthTest:false,fog:false}));tr.frustumCulled=false;tr.renderOrder=19;cam.add(tr);
- const H=[],cur={x:.5,y:-.9},v=new T.Vector3(),w=new T.Vector3();let glow=0,fire=0;
- const fl=new T.Mesh(new T.PlaneGeometry(.42,1.15),new T.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false,side:T.DoubleSide,blending:T.AdditiveBlending,map:tex(128,256,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);x.translate(w/2,h*.55);x.scale(.5,1);const g=x.createRadialGradient(0,0,4,0,0,h*.44);g.addColorStop(0,'#c98a3a');g.addColorStop(.4,'#a8400f');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(-w,-h,w*2,h*2)})}));fl.position.y=.5;fl.visible=false;g.add(fl);
- return{g,tr,flare(){glow=1},fire(b){fire=b?1:0},
- // x、y：手的位置（肩寬，右正、上正，相對兩肩中間）；k：跟隨速度
- up(dt,x,y,k=26){
-  const f=1-Math.exp(-dt*k);cur.x+=(x-cur.x)*f;cur.y+=(y-cur.y)*f;glow=Math.max(0,glow-dt*4);
-  g.position.set(cur.x*.36,cur.y*.3-.06,-.95);const a=Math.atan2(cur.x,cur.y+2.1);g.rotation.set(-.62,0,-a*1.25);g.updateMatrix();
-  v.set(0,.8,0).applyMatrix4(g.matrix);w.set(0,.32,0).applyMatrix4(g.matrix);H.unshift([v.x,v.y,v.z,w.x,w.y,w.z]);if(H.length>N)H.pop();
-  const sp=H.length>3?Math.hypot(H[0][0]-H[3][0],H[0][1]-H[3][1]):0,o=Math.min(1,Math.max(0,sp*1.6-.12)+glow*.7);
-  for(let i=0;i<N;i++){const p=H[Math.min(i,H.length-1)],c=o*(1-i/(N-1));pos.set(p,i*6);al.set(fire?[1,.8,.35,c*.6,1,.35,.1,c*.1]:[.75+.25*glow,.95,1,c*.9,.55,.9,1,c*.15],i*8)}
-  geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true;steel.emissive.set(fire?'#ff6a1a':'#5aa9c8');steel.emissiveIntensity=fire?1.5:.35+glow*1.4;fl.visible=!!fire;fl.scale.set(1+Math.random()*.35,1+Math.random()*.2,1);g.scale.setScalar(fire?1.3:1);
- }};
+/* 斬痕：畫面上沒有刀，只有揮過的痕跡。全部放在鏡頭座標、鏡頭前 1 公尺的平面上。
+   trail：跟著手的細光帶，手停下來就消失。cut：每一刀留下的長斬痕，快速劃過，再慢慢變細消失。 */
+export function slashes(cam){
+ const Z=-1,mat=()=>new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,depthTest:false,fog:false,toneMapped:false}),C=(h,a)=>{const c=new T.Color(h);return[c.r,c.g,c.b,a]};
+ const strip=(n,order)=>{const g=new T.BufferGeometry(),p=new Float32Array(n*6),c=new Float32Array(n*8),ix=[];for(let i=0;i<n-1;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);g.setIndex(ix);g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(c,4));const m=new T.Mesh(g,mat());m.frustumCulled=false;m.renderOrder=order;m.visible=false;cam.add(m);return{m,p,c,done(){g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true}}};
+ // 三層：深色外框（在明亮的天空前也看得清楚）、彩色光、白色中心
+ const COL={ice:[C('#241a3a',.5),C('#5fdcff',.92),C('#ffffff',1)],fire:[C('#3a0d0a',.55),C('#ff7a1a',.95),C('#fff3b0',1)]},LW=[1.5,1,.42];
+ const N=30,pool=[];for(let i=0;i<9;i++)pool.push({L:[0,1,2].map(k=>strip(N,30+k)),t:9,life:.5});let pk=0;
+ const TN=22,TL=[0,1,2].map(k=>strip(TN,26+k)),H=[],cur={x:0,y:0,on:false};let fire=false,gt=0;
+ const v=new T.Vector3();
+ return{
+  fire(b){fire=!!b},
+  // 世界座標換成斬痕平面上的位置
+  at(x,y,z){cam.updateMatrixWorld();v.set(x,y,z);cam.worldToLocal(v);const k=Z/Math.min(v.z,-.3);return{x:v.x*k,y:v.y*k}},
+  get cur(){return cur},
+  cut(ang,p,size=1,big=false){
+   const m=pool[pk++%pool.length];m.t=0;m.life=big?.62:.5;m.x=p.x;m.y=p.y;m.a=ang;m.len=.62*size*(big?1.2:1);m.w=.036*Math.sqrt(size)*(big?1.75:1);m.bend=(Math.cos(ang)>=0?1:-1)*(.07+Math.random()*.05)*size;m.c=COL[fire?'fire':'ice'];
+  },
+  clear(){for(const m of pool){m.t=9;for(const l of m.L)l.m.visible=false}H.length=0;for(const l of TL)l.m.visible=false},
+  // x、y：手在斬痕平面上的位置，null 代表沒有手
+  up(dt,p,k=36){
+   gt+=dt;
+   for(const m of pool){
+    const u=m.t/m.life;if(u>1){if(m.L[0].m.visible)for(const l of m.L)l.m.visible=false;continue}m.t+=dt;
+    const head=Math.min(1,m.t/.07),tail=Math.max(0,(u-.45)/.55)**2*.75,th=u<.2?1:1-((u-.2)/.8)**1.4,c=Math.cos(m.a),s=Math.sin(m.a);
+    for(let k=0;k<3;k++){const l=m.L[k],col=m.c[k];l.m.visible=true;for(let i=0;i<N;i++){
+     const q=tail+(head-tail)*i/(N-1),X=(q*2-1)*m.len,Y=m.bend*(1-(q*2-1)**2),dy=-m.bend*4*(q*2-1)/(2*m.len),nl=Math.hypot(1,dy),w=m.w*LW[k]*th*Math.max(0,Math.sin(Math.PI*Math.min(1,q*.94+.03)))**.75*(i===N-1&&head<1?.2:1)+(k===0?.003:0)*th;
+     const nx=-dy/nl*w,ny=1/nl*w,put=(j,ax,ay)=>{l.p[j]=m.x+ax*c-ay*s;l.p[j+1]=m.y+ax*s+ay*c;l.p[j+2]=Z};put(i*6,X+nx,Y+ny);put(i*6+3,X-nx,Y-ny);
+     const a=col[3]*Math.min(1,(1-u)*2.4);l.c.set([col[0],col[1],col[2],a,col[0],col[1],col[2],a],i*8)}l.done()}
+   }
+   // 跟手的光帶：只留最近 0.18 秒，手慢下來就自然縮掉
+   if(p){if(!cur.on){cur.x=p.x;cur.y=p.y;H.length=0;cur.on=true}const f=1-Math.exp(-dt*k);cur.x+=(p.x-cur.x)*f;cur.y+=(p.y-cur.y)*f;H.unshift({x:cur.x,y:cur.y,t:gt})}else cur.on=false;
+   while(H.length&&(gt-H[H.length-1].t>.18||H.length>TN))H.pop();
+   let len=0;for(let i=1;i<H.length;i++)len+=Math.hypot(H[i].x-H[i-1].x,H[i].y-H[i-1].y);const on=H.length>2&&len>.1,g=Math.min(1,(len-.1)/.25),set=COL[fire?'fire':'ice'];
+   for(let k=0;k<3;k++){const l=TL[k];l.m.visible=on;if(!on)continue;for(let i=0;i<TN;i++){const j=Math.min(i,H.length-1),a=H[j],b=H[Math.min(j+1,H.length-1)],o=H[Math.max(0,j-1)],dx=o.x-b.x,dy=o.y-b.y,d=Math.hypot(dx,dy)||1,e=i>=H.length?0:1-j/(H.length-1),w=.017*LW[k]*g*Math.sin(Math.PI*Math.min(1,e*.86))**.8,col=set[k];
+    l.p.set([a.x-dy/d*w,a.y+dx/d*w,Z,a.x+dy/d*w,a.y-dx/d*w,Z],i*6);l.c.set([col[0],col[1],col[2],col[3]*e,col[0],col[1],col[2],col[3]*e],i*8)}l.done()}
+  }};
 }

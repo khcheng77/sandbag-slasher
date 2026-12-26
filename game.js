@@ -1,7 +1,7 @@
 /* 斬草人：規則、流程、鍵盤與觸控。畫面在 scene.js，鏡頭在 motion-play.js，揮刀判定在 stick.js。
    玩法重點：揮了就砍，往哪揮就往哪砍，沒有砍錯方向這回事。 */
-import {world,scarecrow,split,gash,fruit,FN,bits,cues,flash,sword,EZ,T} from './scene.js?v=2';
-import {motion} from './motion-play.js?v=2';
+import {world,scarecrow,split,gash,fruit,FN,bits,cues,slashes,EZ,T} from './scene.js?v=3';
+import {motion} from './motion-play.js?v=3';
 
 export const TUNE={
  rounds:3,
@@ -21,10 +21,10 @@ export const TUNE={
  fireHit:4,            // 火焰刀一刀抵幾刀
  stop:.05              // 砍中時停格（秒）
 };
-const $=i=>document.getElementById(i),V=world($('c')),{R,S,cam}=V,B=bits(S),Q=cues(S),F=flash(S),W=sword(cam);
+const $=i=>document.getElementById(i),V=world($('c')),{R,S,cam}=V,B=bits(S),Q=cues(S),W=slashes(cam);
 const LAB={J:'跳！',C:'蹲下！',dL:'往左閃',dR:'往右閃'},COL=k=>k==='J'?'var(--jump)':k==='C'?'var(--duck)':'var(--dodge)',ATK=['J','C','dL','dR'];
 const pick=a=>a[Math.random()*a.length|0],rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v;
-let mode='home',back='play',gt=0,stop=0,E=null,C=null,fr=[],gapT=0,G=null,fx=[],shake=0,jumpT=9,dodgeT=9,dodgeD=0,cx=0,swing=null,crouchK=0,useMotion=false,sayT=0,MO=null;
+let mode='home',back='play',gt=0,stop=0,E=null,C=null,fr=[],gapT=0,G=null,fx=[],shake=0,jumpT=9,dodgeT=9,dodgeD=0,cx=0,crouchK=0,useMotion=false,sayT=0,MO=null;
 const inp={steer:0,crouch:false,hand:null};
 
 /* ---------- 聲音 ---------- */
@@ -55,7 +55,7 @@ function start(){
  clear();back='play';G={score:0,combo:0,max:0,hp:TUNE.hearts,round:0,t:0,n:0,kills:0,swings:0,hit:0,fruit:0,hurt:0,evOk:0,evN:0,rage:0,fire:0,fires:0,log:[],bossed:false};W.fire(false);hud();rageBar();
  count(()=>{mode='play';gapT=.2;panes('')});
 }
-function clear(){for(const f of fx)f.end();fx=[];for(const f of fr)S.remove(f.g);fr=[];if(E){S.remove(E.g);E=null}Q.hide();C=null;label();stop=0;swing=null}
+function clear(){for(const f of fx)f.end();fx=[];for(const f of fr)S.remove(f.g);fr=[];if(E){S.remove(E.g);E=null}Q.hide();C=null;label();stop=0;W.clear()}
 function pause(why){if(mode==='home'||mode==='pause'||mode==='over')return;clearTimeout(cn);back=mode==='count'?(back==='rest'?'rest':'play'):mode;mode='pause';inp.crouch=false;$('pzt').textContent=why||'暫停';$('pzs').textContent=useMotion?'站回鏡頭前，舉刀繼續':'按 P 或繼續鍵';panes('pause')}
 function resume(){if(mode!=='pause')return;const b=back;if(C){C.t=0;C.ok=null;C.done=0}for(const f of fr)f.t=Math.min(f.t,0);count(()=>{mode=b;panes('')})} // 進行中的攻擊重新來
 function goHome(){clearTimeout(cn);clear();mode='home';useMotion=false;panes('home');showBest();$('say').textContent=''}
@@ -85,11 +85,11 @@ function add(p){G.combo++;G.max=Math.max(G.max,G.combo);G.score+=Math.round(p*(1
 function hurt(why){G.combo=0;G.hp--;G.hurt++;hud();SFX.hurt();shake=.5;$('hurt').style.opacity=1;say(why,.8,'#ff8f7d');if(G.hp<=0)over(false)}
 const V2=a=>[Math.cos(a),Math.sin(a)];
 function cutFruit(f,ang){
- fr.splice(fr.indexOf(f),1);const u=f.g.userData,p=f.g.position;split(S,f.g,ang,0,fx,{r:u.r*.98,color:u.c,pw:.8});S.remove(f.g);B.burst(p,22,V2(ang),.8,u.j);F.go(ang,p.x,p.y,p.z+.35,G.fire>0,.45);
+ fr.splice(fr.indexOf(f),1);const u=f.g.userData,p=f.g.position;split(S,f.g,ang,0,fx,{r:u.r*.98,color:u.c,pw:.8});S.remove(f.g);B.burst(p,22,V2(ang),.8,u.j);W.cut(ang,W.at(p.x,p.y,p.z),.72,G.fire>0);
  G.fruit++;SFX.splat();stop=Math.max(stop,TUNE.stop);shake=Math.max(shake,.12);add(80);
 }
 function cutEnemy(ang){
- const y=E.top,d=V2(ang),big=G.fire>0;E.hp-=big?TUNE.fireHit:1;F.go(ang,0,y,EZ+.9,big,1);W.flare();B.burst({x:0,y,z:EZ+.3},big?46:30,d,1,big&&Math.random()<.5?'#ff8a2b':null);stop=TUNE.stop*(big?1.4:1);shake=Math.max(shake,big?.32:.18);add(50);
+ const y=E.top,d=V2(ang),big=G.fire>0;E.hp-=big?TUNE.fireHit:1;W.cut(ang,W.at(rnd(-.12,.12),y+rnd(-.15,.15),EZ+.3),1,big);B.burst({x:0,y,z:EZ+.3},big?46:30,d,1,big&&Math.random()<.5?'#ff8a2b':null);stop=TUNE.stop*(big?1.4:1);shake=Math.max(shake,big?.32:.18);add(50);
  if(E.hp<=0){
   G.kills++;G.score+=E.boss?1500:200;hud();if(E.boss)stop=.22;split(S,E.g,ang,1.25,fx,{r:.33,pw:big?1.6:1.1});B.burst({x:0,y,z:EZ+.3},60,d,1.3);S.remove(E.g);const b=E.boss;E=null;gapT=b?1.1:.28;SFX.kill();if(b)say('砍倒了！',1,'#fff27a');return;
  }
@@ -99,14 +99,16 @@ function cutEnemy(ang){
 
 /* ---------- 玩家動作：鏡頭、鍵盤、觸控都走這裡 ---------- */
 const seg=(px,py,e)=>{const dx=e.x1-e.x0,dy=e.y1-e.y0,l=dx*dx+dy*dy||1,u=clamp(((px-e.x0)*dx+(py-e.y0)*dy)/l,-1,2);return Math.hypot(e.x0+dx*u-px,e.y0+dy*u-py)};
+// 沒砍到東西也留下斬痕，畫在手（或手指）揮過的地方
+const miss=(ang,at)=>W.cut(ang,at||(useMotion&&W.cur.on?{x:W.cur.x,y:W.cur.y}:{x:rnd(-.1,.1),y:rnd(-.08,.12)}),.8,G&&G.fire>0);
 const act={
  // ang：揮的方向（弧度）；e：游標從哪裡揮到哪裡，鍵盤沒有就不給
- slash(ang,e){
-  SFX.swing();W.flare();if(!useMotion)swing={ang,t:0};if(mode!=='play')return;G.swings++;const hit=G.hit+G.fruit;
+ slash(ang,e,at){
+  SFX.swing();if(mode!=='play'){miss(ang,at);return}G.swings++;
   // 水果快到面前時，揮了就算切到；還遠的要揮過它
   const a=fr.filter(f=>{const u=f.t/f.T;return u>.3&&(!e||u>.55||seg(f.tx,f.ty,e)<.8)}).sort((x,y)=>y.t/y.T-x.t/x.T);
   if(G.fire>0)for(const f of a)cutFruit(f,ang);else if(a.length){cutFruit(a[0],ang);return}
-  if(E&&E.t>.3&&!busy()){G.hit++;cutEnemy(ang)}
+  if(E&&E.t>.3&&!busy()){G.hit++;cutEnemy(ang)}else if(!(G.fire>0&&a.length))miss(ang,at);
  },
  jump(){if(jumpT<.5)return;if(useMotion&&!(C&&C.k==='J'))return;jumpT=0;if(mode==='play'&&C&&C.k==='J'){const l=C.t-C.imp;if(l>=-TUNE.before.J&&l<=TUNE.after+TUNE.lag)C.ok=C.ok??C.t;else if(l<0)say('太早',.5)}},
  dodge(d){dodgeT=0;dodgeD=d==='L'?-1:1;if(mode==='play'&&C&&C.k==='d'+d&&C.t-C.imp>=-TUNE.before.d)C.ok=C.ok??C.t},
@@ -143,22 +145,20 @@ function roundEnd(){
  G.round++;G.t=0;G.bossed=false;G.rest=TUNE.restSec;G.hp=Math.min(TUNE.hearts,G.hp+1);G.fire=0;W.fire(false);hud();rageBar();mode='rest';label();SFX.ok();
 }
 function resting(dt){const a=Math.ceil(G.rest);G.rest-=dt;const b=Math.ceil(G.rest);if(a!==b||sayT<=0){say(b>3?'休息一下':b>0?String(b):'',1.1);if(b>3){const e=$('cue');e.style.setProperty('--k','var(--ink)');e.textContent='體力 +1';const s=document.createElement('small');s.textContent=`放鬆手臂，${b} 秒後第 ${G.round+1} 回合`;e.append(s)}else{label();if(b>0)SFX.tick()}}if(G.rest<=0){mode='play';gapT=.2;label();SFX.go();say('開砍！',.7)}}
-const IDLE={x:.75,y:-.75};
 function look(dt){
  shake=Math.max(0,shake-dt*1.6);jumpT+=dt;dodgeT+=dt;crouchK+=((inp.crouch?1:0)-crouchK)*(1-Math.exp(-dt*14));
  const tx=useMotion?clamp(inp.steer,-1,1)*(C&&C.k[0]==='d'?.95:.35):dodgeT<.55?dodgeD*.95:0;cx+=(tx-cx)*(1-Math.exp(-dt*13));
- const j=jumpT<.55?Math.sin(jumpT/.55*Math.PI)*.55:0,h=innerWidth<innerHeight?.6:0;
- cam.position.set(cx+(Math.random()-.5)*shake*.12,1.62+j-crouchK*.72+(Math.random()-.5)*shake*.12,h);cam.rotation.set(-.045+crouchK*.12,0,-cx*.05);
- let x=IDLE.x,y=IDLE.y+Math.sin(gt*1.8)*.03,k=11;
- if(useMotion&&inp.hand){x=clamp(inp.hand.x,-2,2);y=clamp(inp.hand.y,-1.4,1.9);k=34}
- if(swing){swing.t+=dt;const u=swing.t/.15,[a,b]=V2(swing.ang),q=u<1?-1.6+3.2*u:1.6;if(u<1.8){x=a*q;y=b*q*.9+.2;k=u<1?70:20}else swing=null}
- W.up(dt,x,y,k);W.g.visible=W.tr.visible=mode!=='home'&&mode!=='over';
+ const j=jumpT<.55?Math.sin(jumpT/.55*Math.PI)*.55:0,bz=innerWidth<innerHeight?.6:0;
+ cam.position.set(cx+(Math.random()-.5)*shake*.12,1.62+j-crouchK*.72+(Math.random()-.5)*shake*.12,bz);cam.rotation.set(-.045+crouchK*.12,0,-cx*.05);
+ // 手的位置換到畫面上：肩膀高度在畫面中間偏下，手伸直大約到畫面邊緣
+ const hw=Math.tan(cam.fov*Math.PI/360),h=useMotion&&inp.hand&&mode!=='pause'?inp.hand:null;
+ W.up(dt,h?{x:clamp(h.x,-1.8,1.8)/1.8*hw*cam.aspect*.92,y:clamp(-.12+h.y*.42,-1,1)*hw}:null);
 }
 function step(dt){
  gt+=dt;let d=dt;if(stop>0){stop-=dt;d=0}
  if(mode==='play'&&d)rule(d);else if(mode==='rest')resting(dt);
  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.life-=d;if(d)f.up(d);if(f.life<=0){f.end();fx.splice(i,1)}}
- F.up(dt);B.up(d);look(dt);if(sayT>0&&(sayT-=dt)<=0)$('say').textContent='';const h=$('hurt');if(+h.style.opacity>0)h.style.opacity=Math.max(0,h.style.opacity-dt*2);
+ B.up(d);look(dt);if(sayT>0&&(sayT-=dt)<=0)$('say').textContent='';const h=$('hurt');if(+h.style.opacity>0)h.style.opacity=Math.max(0,h.style.opacity-dt*2);
 }
 GM.step=step;GM.draw=()=>R.render(S,cam);
 // 解析度自動調整：畫面掉到 40 以下就降，不和辨識搶
@@ -184,7 +184,7 @@ addEventListener('keyup',e=>{if(e.code==='KeyS'||e.code==='ShiftLeft')crouchKey(
 const sw={};$('c').addEventListener('pointerdown',e=>{if(!useMotion)sw[e.pointerId]={x:e.clientX,y:e.clientY,t:performance.now(),a:null}});
 addEventListener('pointermove',e=>{const s=sw[e.pointerId];if(!s)return;const x=e.clientX-s.x,y=s.y-e.clientY,n=performance.now(),l=Math.hypot(x,y);
  if(n-s.t>400&&l<Math.min(innerWidth,innerHeight)*.12){s.x=e.clientX;s.y=e.clientY;s.t=n;s.a=null;return}
- if(l>Math.min(innerWidth,innerHeight)*.14){const a=Math.atan2(y,x);if(s.a===null||Math.cos(a-s.a)<0){act.slash(a);s.a=a}s.x=e.clientX;s.y=e.clientY;s.t=n}});
+ if(l>Math.min(innerWidth,innerHeight)*.14){const a=Math.atan2(y,x);if(s.a===null||Math.cos(a-s.a)<0){const q=Math.tan(cam.fov*Math.PI/360);act.slash(a,null,{x:((s.x+e.clientX)/innerWidth-1)*q*cam.aspect,y:(1-(s.y+e.clientY)/innerHeight)*q});s.a=a}s.x=e.clientX;s.y=e.clientY;s.t=n}});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{delete sw[e.pointerId]});
 for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();k==='C'?crouchKey(true):k==='J'?act.jump():act.dodge(k[1])};if(k==='C')b.onpointerup=b.onpointercancel=b.onpointerleave=()=>crouchKey(false)}
 $('bk').onclick=()=>{audio();GM.setMotion(false);start()};
